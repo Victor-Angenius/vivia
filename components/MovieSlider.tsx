@@ -68,7 +68,7 @@ export default function MovieSlider({
           </div>
         ))}
         </div>
-        <div className="flex shrink-0 flex-col items-center gap-2 pt-10 text-xs text-ash">
+        <div className="hidden shrink-0 flex-col items-center gap-2 pt-10 text-xs text-ash sm:flex">
           <span>{page + 1} / {Math.max(1, Math.ceil(films.length / pageSize))}</span>
           <div className="h-16 w-px bg-gold/30" />
           <span className="[writing-mode:vertical-rl] tracking-[0.2em]">PAGES</span>

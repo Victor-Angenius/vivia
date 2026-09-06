@@ -1,11 +1,4 @@
-import { Film } from "./types";
-
-/**
- * All video/poster assets are expected to live locally under /public.
- * Drop your .mp4 files into /public/videos using the filenames referenced below.
- */
-export const films: Film[] = [
-];
+import type { Film } from "./types";
 
 export const heroBackgroundImage = "/videos/hero-bg.jpg";
 

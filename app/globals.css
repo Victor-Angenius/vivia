@@ -31,6 +31,18 @@ body {
   color: #f2ede4;
 }
 
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+img,
+video {
+  max-width: 100%;
+}
+
 /* Visible keyboard focus everywhere — accessibility floor */
 :focus-visible {
   outline: 2px solid #c9a24b;

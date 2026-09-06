@@ -23,7 +23,7 @@ export default function HeroSection({
   return (
     <section
       id="top"
-      className="relative flex min-h-[92vh] w-full items-center overflow-hidden px-5 pt-24 sm:px-8"
+      className="relative flex min-h-[680px] w-full items-center overflow-hidden px-5 pb-16 pt-28 sm:min-h-[92vh] sm:px-8 sm:pt-24"
     >
       {/* Ambient backdrop from the featured film, heavily dimmed */}
       <div className="absolute inset-0 z-0">
@@ -43,11 +43,11 @@ export default function HeroSection({
         <div className="absolute inset-0 bg-gradient-to-t from-void via-transparent to-void/60" />
       </div>
 
-      <div className="relative z-10 max-w-xl">
+      <div className="relative z-10 w-full max-w-xl">
           <p className="mb-4 font-body text-sm tracking-[0.3em] text-gold/80">
           {feature.category.toUpperCase()} · {feature.year}{feature.runtime && ` · ${feature.runtime}`}
         </p>
-        <h2 className="text-balance font-display text-5xl font-medium leading-[1.02] text-bone sm:text-6xl">
+        <h2 className="text-balance font-display text-4xl font-medium leading-[1.02] text-bone sm:text-6xl">
           {feature.title}
         </h2>
         <p className="mt-3 font-display text-lg text-gold-soft/90">
