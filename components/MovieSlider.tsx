@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Film } from "@/lib/types";
 import MovieCard from "./MovieCard";
@@ -22,9 +22,13 @@ export default function MovieSlider({
   onMoreInfo,
   isWatchlisted,
   onToggleWatchlist,
-  pageSize = 6,
+  pageSize = 3,
 }: MovieSliderProps) {
   const [page, setPage] = useState(0);
+
+  useEffect(() => {
+    setPage(0);
+  }, [films, title]);
 
   if (films.length === 0) return null;
 

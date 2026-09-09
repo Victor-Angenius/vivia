@@ -1,271 +1,242 @@
 # Vivia Cinema
 
-Vivia Cinema adalah web katalog dan pemutar film berbasis Next.js. Pengunjung dapat melihat film berdasarkan kategori, mencari film, melihat detail, dan menonton video. Pengguna dapat membuat akun, menyimpan watchlist di browser, memberi rating, dan menulis komentar. Admin dapat mengelola film dan thumbnail melalui `/admin`.
+Vivia Cinema adalah web cinema/portfolio untuk menampilkan karya film dalam pengalaman streaming yang sinematik. Pengunjung dapat menelusuri film berdasarkan kategori, mencari judul, melihat detail, memutar video, dan menyimpan film ke watchlist. Pengguna terdaftar dapat login, mengubah profil, memberi rating/komentar melalui API engagement, sedangkan admin dapat mengunggah, mengedit, dan menghapus film.
 
-Dokumen ini menjelaskan cara menjalankan proyek, hubungan antar layanan, struktur kode, serta alur data sehingga proyek dapat diserahkan kepada developer lain.
+## Status Arsitektur
 
-## Teknologi
-
-- Next.js 14 App Router, React 18, TypeScript
-- Tailwind CSS, Framer Motion, Lucide React
-- MySQL melalui `mysql2`
-- Cloudinary untuk penyimpanan video dan thumbnail
-- GitHub untuk source code
-- Vercel untuk hosting/deployment
-- Aiven.io untuk MySQL production
-- HeidiSQL sebagai aplikasi desktop untuk mengelola dan mengimpor database MySQL Aiven
-
-## Arsitektur singkat
+Aplikasi ini sudah menggunakan database yang kompatibel dengan MySQL melalui `mysql2`. Karena TiDB Cloud Starter berbicara dengan protokol MySQL, kode database tidak perlu diganti ke driver PostgreSQL. Namun migrasi dari database lama ke TiDB tetap harus dilakukan sebagai pekerjaan database terpisah: aplikasi tidak memindahkan data secara otomatis.
 
 ```text
 Browser
-	|
-	v
-Next.js App Router di Vercel
-	|-- /api/auth        -> login, signup, session, profil
-	|-- /api/films       -> daftar dan CRUD film admin
-	|-- /api/engagement  -> rating dan komentar
-	|
-	|-- MySQL Aiven      -> users, sessions, films, ratings, comments
-	`-- Cloudinary       -> file video dan thumbnail
+  |
+  v
+Next.js 14 App Router
+  |-- Halaman publik dan UI React
+  |-- Route Handler API: auth, films, engagement
+  |
+  |-- mysql2 connection pool --> MySQL atau TiDB Cloud
+  |                              users, sessions, films,
+  |                              ratings, comments
+  |
+  `-- Cloudinary SDK ---------> video dan thumbnail film
 ```
 
-Pada development, database dapat memakai MySQL Laragon. Pada production, Vercel harus terhubung ke MySQL hosted seperti Aiven karena database `127.0.0.1` hanya dapat diakses dari komputer lokal.
+## Teknologi
 
-## Persyaratan
+- Next.js 14 dan React 18
+- TypeScript
+- Tailwind CSS dan Framer Motion
+- `mysql2/promise` untuk koneksi database
+- Cloudinary SDK untuk upload dan penghapusan video/thumbnail
+- Lucide React untuk ikon
+- HeidiSQL hanya sebagai GUI administrasi database, bukan dependency aplikasi
+- Vercel dapat dipakai untuk deployment Next.js; database dan Cloudinary tetap menjadi layanan terpisah
+
+## Struktur Penting
+
+```text
+app/page.tsx                 Entry point halaman beranda
+app/admin/page.tsx           Dashboard upload/edit/hapus film untuk admin
+app/watch/[id]/              Route watch
+app/api/auth/route.ts        Signup, login, sesi, profil, logout
+app/api/films/route.ts       Daftar, upload, edit, dan hapus film
+app/api/engagement/route.ts  Rating, komentar, dan interaksi film
+components/CinemaApp.tsx    Orkestrasi UI beranda
+components/MovieSlider.tsx  Rail kategori dan pagination tiga film
+components/MovieCard.tsx    Kartu film dan preview video
+lib/db.ts                   Connection pool MySQL/TiDB
+lib/cloudinary.ts           Konfigurasi Cloudinary server-side
+lib/data.ts                 Daftar kategori film
+lib/types.ts                TypeScript types
+lib/hooks/                  Watchlist dan local storage
+database.sql                 Dump/schema database saat ini
+certs/                      CA certificate lokal, tidak boleh dibocorkan
+```
+
+## Cara Menjalankan Lokal
+
+### 1. Prasyarat
 
 - Node.js 18.17 atau lebih baru
 - npm
-- MySQL/MariaDB lokal untuk development, misalnya Laragon
-- Akun Cloudinary untuk upload media
-- Akun GitHub dan Vercel untuk deployment
-- Akun Aiven.io jika database akan diakses dari Vercel
-- HeidiSQL 12 atau aplikasi MySQL client lain jika ingin mengelola database secara visual
+- Database MySQL/MariaDB lokal, atau TiDB Cloud
+- Akun Cloudinary jika ingin mengunggah film dari halaman admin
+- HeidiSQL opsional untuk memeriksa database secara visual
 
-## Menjalankan secara lokal
-
-1. Clone repository dan masuk ke folder proyek:
+### 2. Install dependency
 
 ```bash
-git clone https://github.com/USERNAME/NAMA-REPOSITORY.git
-cd vivia
 npm install
 ```
 
-2. Buat database MySQL bernama `vivia`, lalu import [`database.sql`](database.sql). Dengan Laragon, MySQL dapat dijalankan dari panel Laragon dan SQL dapat di-import melalui phpMyAdmin atau MySQL client.
+### 3. Buat environment variables
 
-3. Buat file `.env.local` di root proyek. Isi dengan nilai milik sendiri:
+Buat file `.env.local` di root proyek. Jangan commit file ini.
 
 ```env
-DB_HOST=127.0.0.1
+DB_HOST=localhost
 DB_PORT=3306
 DB_USER=root
 DB_PASSWORD=
 DB_NAME=vivia
 
-CLOUDINARY_CLOUD_NAME=nama-cloud-anda
-CLOUDINARY_API_KEY=api-key-anda
-CLOUDINARY_API_SECRET=api-secret-anda
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
 ```
 
-4. Jalankan development server:
+Untuk TiDB Cloud Starter, gunakan nilai dari panel Connect:
+
+```env
+DB_HOST=gateway01.ap-southeast-1.prod.aws.tidbcloud.com
+DB_PORT=4000
+DB_USER=your_tidb_user
+DB_PASSWORD=your_private_password
+DB_NAME=vivia_cinema
+```
+
+`lib/db.ts` sudah mengaktifkan TLS minimum 1.2 dan `rejectUnauthorized: true`. CA TiDB yang tersedia di `certs/isrgrootx1.pem` harus dijaga privat dan diverifikasi sesuai instruksi TiDB. Jika koneksi Node.js gagal karena CA tidak dikenali, konfigurasi `lib/db.ts` perlu diperluas agar membaca CA tersebut atau CA disediakan melalui environment variable deployment. Jangan mematikan `rejectUnauthorized` hanya untuk menghilangkan error TLS.
+
+### 4. Siapkan schema
+
+Untuk database baru, buat database lalu import schema:
+
+```sql
+CREATE DATABASE vivia_cinema;
+USE vivia_cinema;
+```
+
+Setelah itu audit dan jalankan bagian schema dari `database.sql`. Jangan asal mengimpor dump produksi sebelum memeriksa data di dalamnya. File tersebut saat ini adalah dump MySQL lokal lama dan berisi data contoh, termasuk hash password dan data profil; jangan membagikannya ke publik tanpa sanitasi.
+
+### 5. Jalankan aplikasi
 
 ```bash
 npm run dev
 ```
 
-Buka `http://localhost:3000`. Buat akun user melalui tombol account. Untuk memakai halaman admin, role akun harus `admin` di tabel `users`.
+Buka `http://localhost:3000`.
 
-## Menghubungkan HeidiSQL ke Aiven
-
-HeidiSQL bukan database server dan bukan pengganti Aiven. HeidiSQL adalah client/GUI untuk terhubung ke database MySQL yang berada di Aiven. Koneksi ini berguna untuk import schema, memeriksa tabel, membuat akun admin, dan melihat data saat debugging.
-
-1. Login ke Aiven.io dan buka service MySQL proyek.
-2. Buka **Overview** atau **Connect**, lalu salin **Host**, **Port**, **User**, **Password**, dan **Default database**. Jangan memakai placeholder seperti `CLICK_TO_REVEAL_PASSWORD` sebagai password.
-3. Di HeidiSQL pilih **New**, lalu network type **MySQL (TCP/IP)**.
-4. Isi koneksi berikut dengan nilai Aiven:
-
-```text
-Hostname / IP: host Aiven, biasanya berakhiran aivencloud.com
-User:          user Aiven
-Password:      password Aiven
-Port:          port Aiven, tidak selalu 3306
-Database:      defaultdb atau database Aiven
-```
-
-5. Buka tab **SSL** HeidiSQL. Aiven biasanya membutuhkan SSL. Unduh certificate/CA dari halaman koneksi Aiven bila service memintanya, lalu pilih file CA pada konfigurasi SSL HeidiSQL.
-6. Klik **Open** atau **Test connection**. Setelah terhubung, pilih database Aiven lalu jalankan isi [`database.sql`](database.sql) di query editor HeidiSQL.
-
-Jika gagal, periksa host, port, password yang sudah di-reveal, status service Aiven, SSL, dan firewall. Jangan memakai `localhost` atau `127.0.0.1` untuk koneksi HeidiSQL ke Aiven.
-
-## Isi database
-
-File [`database.sql`](database.sql) membuat lima tabel utama:
-
-- `users`: email, username, password hash, role (`user` atau `admin`), avatar, dan waktu perubahan username.
-- `sessions`: token cookie login yang berlaku selama 7 hari dan terhubung ke user.
-- `films`: judul, deskripsi, kategori, pembuat, tanggal rilis, durasi, URL video Cloudinary, dan URL thumbnail.
-- `ratings`: rating 1-5. Satu user hanya dapat memiliki satu rating untuk satu film.
-- `comments`: komentar maksimal 280 karakter yang terhubung ke film dan user.
-
-Schema memiliki unique key untuk email, username, dan judul film. Foreign key menjaga hubungan user-film-session-rating-comment.
-
-### Membuat akun admin
-
-Signup dari website selalu membuat role `user`. Untuk memberikan akses admin, jalankan query berikut di HeidiSQL pada database yang benar:
-
-```sql
-UPDATE users
-SET role = 'admin'
-WHERE email = 'email-admin@example.com';
-```
-
-Jalankan hanya untuk akun tepercaya. Logout lalu login kembali agar session membaca role terbaru.
-
-## Perintah utama
+Build produksi:
 
 ```bash
-npm run dev       # development server
-npm run build     # validasi dan build production
-npm start         # menjalankan hasil build production
-npm exec tsc -- --noEmit  # typecheck
-npm run lint              # lint Next.js
+npm run build
+npm start
 ```
 
-## Fitur dan alur penggunaan
+## Menghubungkan TiDB melalui HeidiSQL
 
-### Pengunjung
+HeidiSQL tidak dipakai oleh Next.js saat runtime. HeidiSQL hanya membantu membuat database, mengimpor schema, memeriksa tabel, dan menjalankan query.
 
-- Welcome gate sinematik tampil pada kunjungan awal session browser.
-- Film diambil dari `GET /api/films?public=1` dan dikelompokkan berdasarkan Feature, Short, Documentary, dan Experimental.
-- Navbar menyediakan pencarian, filter kategori, watchlist, login, dan akses profil.
-- Detail film menampilkan metadata, rating, komentar, dan tombol pemutar.
-- Video player menyediakan play, seek, volume, fullscreen, dan panel komentar.
-
-### User login
-
-- Signup dan login menggunakan endpoint `app/api/auth/route.ts`.
-- Session disimpan sebagai cookie `vivia_session` HTTP-only selama 7 hari.
-- User dapat mengubah username maksimal sekali setiap 30 hari dan mengatur avatar.
-- Rating dan komentar dikirim ke `app/api/engagement/route.ts`.
-- Watchlist disimpan di browser local storage, sehingga bukan data permanen di database.
-
-### Admin
-
-- Halaman `/admin` hanya dapat digunakan oleh akun dengan role `admin`.
-- Admin dapat upload video, memilih frame video atau gambar sebagai thumbnail, mengedit metadata, mengganti media, dan menghapus film.
-- Video dan thumbnail dikirim ke Cloudinary; database menyimpan URL serta metadata film.
-- Penghapusan film juga mencoba menghapus asset terkait dari Cloudinary.
-
-## Struktur folder penting
-
-```text
-app/
-	page.tsx                 halaman utama
-	layout.tsx               metadata, font, dan global layout
-	globals.css              style global dan responsive base
-	admin/page.tsx           dashboard upload/edit/delete film
-	api/auth/route.ts        autentikasi dan profil
-	api/films/route.ts       daftar film dan operasi admin
-	api/engagement/route.ts  rating dan komentar
-components/                UI sinema, navbar, modal, player, panel
-lib/
-	db.ts                    koneksi pool MySQL
-	cloudinary.ts            konfigurasi server Cloudinary
-	data.ts                  kategori film dan asset welcome
-	types.ts                 tipe data Film
-	hooks/                   state watchlist, local storage, engagement
-public/                    asset statis seperti favicon dan welcome image
-database.sql               schema serta data awal database
-```
-
-`lib/cloudinary.ts`, `app/api/*`, dan `database.sql` harus tetap berada di proyek. Credential server tidak boleh dipindahkan ke komponen client (`"use client"`).
-
-## Cloudinary
-
-Cloudinary digunakan oleh route `app/api/films/route.ts` untuk menyimpan video (`resource_type: video`) dan thumbnail (`resource_type: image`). Buat API key dari Cloudinary Dashboard, lalu masukkan tiga environment variable Cloudinary ke `.env.local`.
-
-Jangan pernah menaruh `CLOUDINARY_API_SECRET` di kode client, mengirimkannya ke browser, atau commit `.env.local`. Jika secret pernah bocor, segera lakukan rotate dari Cloudinary Dashboard.
-
-## Aiven.io MySQL
-
-Vercel tidak dapat mengakses MySQL Laragon di komputer lokal. Untuk production, buat service MySQL di Aiven.io dan ambil nilai host, port, user, password, dan nama database dari halaman **Overview / Connection information**.
-
-Isi environment variable Vercel seperti berikut:
-
-```env
-DB_HOST=host-dari-aiven.aivencloud.com
-DB_PORT=port-dari-aiven
-DB_USER=user-dari-aiven
-DB_PASSWORD=password-dari-aiven
-DB_NAME=defaultdb
-```
-
-Import [`database.sql`](database.sql) ke database Aiven. Aplikasi otomatis menggunakan SSL untuk production dan host Aiven. Pastikan service Aiven aktif dan kredensialnya valid sebelum deployment.
-
-Kode database di [`lib/db.ts`](lib/db.ts) mengaktifkan SSL ketika `NODE_ENV` production atau host mengandung `aivencloud.com`. Karena itu, environment production harus memakai host Aiven yang benar dan bukan alamat lokal.
-
-## GitHub dan Vercel
-
-1. Pastikan `.env.local` tidak masuk Git (`.gitignore` sudah mengaturnya).
-2. Push repository ke GitHub:
-
-```bash
-git add .
-git commit -m "Update Vivia Cinema"
-git push origin main
-```
-
-3. Di Vercel pilih **Add New > Project**, import repository GitHub, dan gunakan preset Next.js dengan command default berikut:
-
-```text
-Install Command: npm install
-Build Command: npm run build
-Output Directory: default
-```
-
-4. Di **Project Settings > Environment Variables**, tambahkan semua `DB_*` dan `CLOUDINARY_*` untuk environment Production. Tambahkan juga Preview/Development jika diperlukan.
-5. Deploy atau lakukan redeploy setelah mengubah environment variable.
-
-Deployment Vercel tidak boleh memakai `DB_HOST=127.0.0.1`; gunakan host Aiven atau MySQL hosted lainnya. Video juga tidak disimpan permanen di filesystem Vercel, sehingga upload harus melalui Cloudinary.
-
-## Checklist setelah deployment
-
-- Halaman utama dapat dibuka di desktop, tablet, dan ponsel.
-- Login, signup, session, dan logout berjalan.
-- User dapat menyimpan watchlist dan engagement.
-- Admin dapat membuka `/admin` dan mengupload film.
-- Video dan thumbnail tampil dari URL Cloudinary.
-- Data film tersimpan di MySQL Aiven.
-- Vercel logs tidak menunjukkan error koneksi database atau Cloudinary.
-
-Untuk memeriksa koneksi database melalui HeidiSQL, pastikan lima tabel terlihat lalu jalankan:
+1. Di TiDB Cloud, buat/reset password dan simpan hanya di password manager.
+2. Download CA certificate dari TiDB Cloud. Jangan kirim password atau screenshot yang menampilkan password.
+3. Di HeidiSQL pilih `MySQL (TCP/IP)`.
+4. Isi host, username, password, dan port `4000` dari panel TiDB.
+5. Aktifkan SSL/TLS dan pilih CA certificate TiDB.
+6. Uji dengan query berikut:
 
 ```sql
-SELECT COUNT(*) AS users FROM users;
-SELECT COUNT(*) AS films FROM films;
-SELECT COUNT(*) AS comments FROM comments;
-SELECT COUNT(*) AS ratings FROM ratings;
-SELECT COUNT(*) AS sessions FROM sessions;
+SELECT 1;
+SELECT VERSION();
+SHOW DATABASES;
+CREATE DATABASE vivia_cinema;
+USE vivia_cinema;
+SELECT DATABASE();
 ```
 
-## Troubleshooting singkat
+Jangan memakai database sistem seperti `sys` untuk tabel aplikasi.
 
-**Database tidak tersambung**: cek service MySQL/Aiven, `DB_HOST`, port, user, password, nama database, dan pastikan schema sudah di-import.
+## Alur Data Film
 
-**Upload gagal**: cek tiga variable Cloudinary, ukuran file, Cloudinary usage limit, dan Vercel Function Logs.
+1. Admin login melalui `/api/auth`.
+2. Form admin mengirim metadata, file video, dan thumbnail ke `/api/films`.
+3. Server mengunggah video ke folder Cloudinary `vivia_cinema`.
+4. Server mengunggah thumbnail ke `vivia_cinema/thumbnails`.
+5. URL HTTPS Cloudinary disimpan di kolom `video_path` dan `thumbnail_url`.
+6. Metadata film disimpan di tabel `films`.
+7. Beranda mengambil film melalui `/api/films?public=1`.
+8. Saat film dihapus, baris database dihapus lalu asset Cloudinary dicoba dihapus juga.
 
-**Film tersimpan tetapi tidak tampil**: cek response `/api/films?public=1`, `video_path`, `thumbnail_url`, serta URL `https://res.cloudinary.com/...`.
+Aplikasi menyimpan URL media, bukan binary video, di database. Upload saat ini memakai buffer server dan belum menerapkan upload chunk/splitting otomatis. Video besar perlu diuji terhadap batas runtime, body size, dan batas paket Cloudinary/Vercel yang sedang digunakan.
 
-**Perubahan env belum berefek**: lakukan redeploy karena deployment lama tidak otomatis membaca nilai baru.
+## Fitur Beranda
 
-**HeidiSQL menampilkan database kosong**: pastikan query dijalankan pada database Aiven yang benar, bukan schema system seperti `mysql` atau `information_schema`, lalu refresh tree database di HeidiSQL.
+Setiap kategori menampilkan maksimal tiga film dalam satu baris desktop. Jika jumlah film lebih dari tiga, tombol pagination menampilkan tiga film berikutnya. Pagination juga kembali ke halaman pertama ketika kategori atau hasil pencarian berubah. Pada layar kecil grid tetap responsif, tetapi jumlah film per halaman tetap tiga.
 
-**Login berhasil tetapi halaman admin kembali ke beranda**: cek nilai `users.role`, logout/login kembali, dan pastikan session lama sudah tidak dipakai.
+## Audit Step dan Trick
 
-## Catatan keamanan
+### Sudah sesuai dan sudah terlihat di kode
 
-- Jangan membagikan password database, API secret Cloudinary, cookie session, atau file `.env.local`.
-- Bila [`database.sql`](database.sql) berisi data produksi, gunakan salinan schema tanpa data sebelum membagikannya ke orang lain.
-- Ganti password dan rotate secret jika pernah terlanjur masuk commit atau screenshot publik.
-- Screenshot HeidiSQL yang dibagikan harus menyamarkan host sensitif, username, password, token, dan data user.
+| Item | Status | Keterangan |
+| --- | --- | --- |
+| TiDB memakai driver MySQL | Sesuai | `mysql2/promise` tetap relevan untuk TiDB yang kompatibel dengan MySQL. |
+| Connection pool | Diterapkan | `lib/db.ts` memakai `createPool`, `connectionLimit: 5`, dan `waitForConnections: true`. |
+| TLS database | Sebagian diterapkan | TLS minimum dan verifikasi sertifikat aktif, tetapi path CA belum dibaca eksplisit oleh kode. Uji koneksi sebelum deployment. |
+| Cloudinary | Diterapkan | Video dan thumbnail di-upload ke folder terpisah. |
+| Metadata-only database | Sesuai | Database menyimpan URL Cloudinary, bukan file video. Avatar saat ini dapat berupa data URL, jadi jangan memakai foto besar tanpa batas. |
+| Cleanup asset | Diterapkan | DELETE dan penggantian media mencoba menghapus asset lama dari Cloudinary. |
+| Batas komentar | Sebagian sesuai | Schema membatasi komentar 280 karakter; validasi route engagement tetap harus diaudit saat menambah fitur. |
+| Tiga video per halaman | Diterapkan | `MovieSlider` sekarang memakai `pageSize = 3`. |
+
+### Belum diterapkan atau klaimnya terlalu kuat
+
+| Item | Status | Koreksi |
+| --- | --- | --- |
+| Auto-retry query tiga kali | Belum ada | Tidak ada wrapper retry di `lib/db.ts`. Jangan menambahkan retry membabi buta pada semua query karena operasi tulis dapat berisiko terduplikasi. Mulai dari retry terbatas untuk error koneksi yang aman. |
+| Cron anti-sleep | Belum ada | Tidak ada `/api/cron/ping`. Selain itu, cron tidak menjamin TiDB Starter tidak sleep atau tetap memenuhi kebijakan paket. Pastikan aturan layanan lebih dulu. |
+| ISR `revalidate: 3600` | Belum ada | Beranda mengambil `/api/films?public=1` dengan `cache: "no-store"`, dan route film bersifat dynamic. ISR memerlukan desain cache/invalidation yang berbeda. |
+| Index judul/kategori | Sebagian | Index yang ada di dump perlu diaudit; judul sudah unique, tetapi query beranda belum memakai filter kategori di database. Tambah index hanya setelah melihat query dan ukuran data nyata. |
+| Split video otomatis di aplikasi | Belum ada | Admin meng-upload satu file utuh. HandBrake atau pipeline media eksternal masih diperlukan jika file terlalu besar. |
+| Cloudinary `q_auto,f_auto` | Belum ada | URL thumbnail saat ini belum diberi transformasi eksplisit. Tambahkan setelah alur dasar stabil dan uji hasil visual. |
+| Migrasi Aiven ke TiDB | Belum ada | Project tidak berisi script migrasi provider. Backup Aiven, cocokkan schema, import ke database baru, lalu verifikasi jumlah dan isi data. |
+| HeidiSQL sebagai koneksi aplikasi | Tidak sesuai | HeidiSQL hanya alat GUI. Next.js terkoneksi langsung memakai variable `DB_*`. |
+| Klaim gratis/kapasitas provider | Harus diverifikasi | Harga, limit, sleep, request unit, dan batas upload dapat berubah. Ikuti dokumentasi resmi provider saat deployment. |
+
+## Prosedur Migrasi Database yang Disarankan
+
+1. Backup database lama ke file SQL dan simpan di lokasi privat.
+2. Audit tabel, kolom, index, foreign key, jumlah baris, dan encoding.
+3. Buat database `vivia_cinema` di TiDB.
+4. Import schema tanpa langsung membawa session aktif.
+5. Import users, films, ratings, dan comments setelah schema cocok.
+6. Biarkan session lama tidak ikut dipindahkan agar pengguna login ulang, kecuali memang sudah ada rencana migrasi token.
+7. Jalankan pemeriksaan jumlah baris dan contoh query di kedua database.
+8. Ubah `.env.local` atau environment Vercel ke nilai TiDB.
+9. Uji login, daftar, daftar film, upload, edit, hapus, rating, komentar, dan watchlist.
+10. Jangan menghapus Aiven sebelum aplikasi baru terbukti stabil dan backup tervalidasi.
+
+## Deployment Vercel
+
+1. Push source code tanpa `.env.local`, password, API secret, atau CA private.
+2. Import repository ke Vercel.
+3. Tambahkan environment variables `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, dan `CLOUDINARY_API_SECRET` pada Environment yang sesuai.
+4. Pastikan TiDB mengizinkan koneksi dari deployment Vercel sesuai aturan jaringan/endpoint yang berlaku.
+5. Deploy dan periksa route `/`, `/admin`, `/api/auth`, dan `/api/films?public=1`.
+6. Jangan menjalankan migration otomatis setiap request. Jalankan migration dari HeidiSQL atau proses deployment database yang terkontrol.
+
+## Keamanan dan Operasional
+
+- Jangan commit `.env.local`, password TiDB, secret Cloudinary, atau file `.pem`.
+- Password yang pernah terlihat di screenshot harus di-reset dan tidak dipakai lagi.
+- Gunakan password hash yang kuat dan pertimbangkan migrasi dari SHA-256 sederhana ke password hashing khusus seperti Argon2id/bcrypt sebelum production serius.
+- Batasi ukuran file upload di level aplikasi dan provider.
+- Admin route sudah memeriksa sesi dan role, tetapi tetap uji konfigurasi cookie HTTPS di production.
+- Pantau asset Cloudinary yang orphan jika proses delete atau upload gagal di tengah jalan.
+- Backup database secara berkala sebelum operasi migrasi atau penghapusan massal.
+
+## Troubleshooting Singkat
+
+**Database tidak tersambung**
+
+Periksa `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, TLS/CA, allowlist jaringan TiDB, dan apakah endpoint TiDB masih aktif. Jalankan `SELECT 1` melalui HeidiSQL untuk memisahkan masalah kredensial dari masalah aplikasi.
+
+**Upload Cloudinary gagal**
+
+Periksa tiga variable Cloudinary, ukuran file, resource type video, dan log server. API secret hanya boleh berada di server, bukan di komponen client.
+
+**Film tidak muncul di beranda**
+
+Periksa response `/api/films?public=1`, schema tabel `films`, URL `video_path`, URL thumbnail, dan kategori yang persis sama dengan `Feature`, `Short`, `Documentary`, atau `Experimental`.
+
+**Film lebih dari tiga masih tampak dua baris**
+
+Pastikan build memakai perubahan terbaru pada `components/MovieSlider.tsx`. Komponen sekarang memotong array dengan `pageSize = 3`; item tambahan berada di halaman berikutnya melalui tombol panah.
