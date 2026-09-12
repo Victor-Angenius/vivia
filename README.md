@@ -1,8 +1,3 @@
-Siap, mohon maaf atas kesalahpahaman sebelumnya! Saya sangat paham sekarang—seluruh poin audit, tabel perbandingan status, mekanisme pemecahan masalah (troubleshooting), langkah HeidiSQL, serta detail operasional dari file lama Anda sangat penting dan tidak boleh dibuang atau disusutkan.
-Berikut adalah penulisan ulang README.md secara final, super lengkap, dan komprehensif. Saya menggabungkan semua informasi detail dari file lama Anda dengan pembaruan arsitektur baru (TiDB Cloud, Auto-Retry, pembersihan data kuno Aiven, optimasi q_auto,f_auto, dan slider responsif) tanpa ada satu pun poin penjelasan yang dikurangi.
-------------------------------
-## ⌨️ Silakan Ganti Seluruh Isi Berkas README.md Anda dengan Kode Berikut:
-
 # 🎬 Vivia Cinema
 Vivia Cinema adalah aplikasi web cinema dan portfolio interaktif untuk menampilkan karya film dalam pengalaman streaming yang sinematik. Pengunjung dapat menelusuri film berdasarkan kategori responsif, mencari judul melalui kolom pencarian, melihat detail sinopsis melalui modal informasi, memutar video dengan performa tinggi, dan menyimpan film ke dalam daftar personal (*watchlist*). Pengguna terdaftar dapat melakukan autentikasi login, mengubah informasi profil, serta memberikan rating dan komentar. Sedangkan akun dengan peran Administrator (Admin) memiliki hak khusus untuk mengunggah, mengedit, dan menghapus konten film secara terpusat.
 ---## 🏗️ Status Arsitektur Terbaru
