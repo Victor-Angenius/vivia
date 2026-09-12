@@ -51,6 +51,7 @@ function CinemaAppContent() {
       const data = await response.json();
       setUploadedFilms((data.films ?? []).map((film: { id: number; title: string; description: string; category: Film["category"]; creatorName?: string; releaseDate?: string; videoPath: string; thumbnailUrl?: string | null; runtimeSeconds?: number; createdAt: string }) => ({
         id: `uploaded-${film.id}`,
+        dbId: film.id, // Menyimpan ID Angka asli dari TiDB Cloud untuk operasi API Komentar/Rating
         title: film.title,
         tagline: "A new addition to the Vivia collection.",
         synopsis: film.description,

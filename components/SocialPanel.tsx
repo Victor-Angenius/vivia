@@ -26,7 +26,7 @@ function timeAgo(ts: number) {
 
 /** Little burst of heart particles fired on each like tap. */
 function PanelContent({ film }: { film: Film }) {
-  const { state, addComment, setRating } = useEngagement(film.id);
+  const { state, addComment, setRating } = useEngagement(film.dbId || film.id);
   const { isWatchlisted, toggle } = useWatchlist();
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");

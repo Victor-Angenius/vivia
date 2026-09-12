@@ -1,10 +1,7 @@
 -- --------------------------------------------------------
--- Host:                         vivia-cinema-db-vivia-cinema-project.h.aivencloud.com
--- Server version:               8.4.8 - Source distribution
--- Server OS:                    Linux
--- HeidiSQL Version:             12.21.0.7344
+-- Host: TiDB Cloud Starter (Protokol MySQL)
+-- Server version: MySQL Compatible
 -- --------------------------------------------------------
-
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET NAMES utf8 */;
 /*!50503 SET NAMES utf8mb4 */;

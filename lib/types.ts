@@ -10,6 +10,7 @@ export interface Comment {
 
 export interface Film {
   id: string;
+  dbId?: number;
   title: string;
   tagline: string;
   synopsis: string;

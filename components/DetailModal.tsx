@@ -15,7 +15,7 @@ interface DetailModalProps {
 
 export default function DetailModal({ film, onClose, onPlay }: DetailModalProps) {
   const { isWatchlisted, toggle } = useWatchlist();
-  const { state } = useEngagement(film.id);
+const { state } = useEngagement(film.dbId || film.id);
 
   return (
     <motion.div
