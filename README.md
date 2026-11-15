@@ -1,6 +1,6 @@
-# 🎬 Vivia Cinema
+# Vivia Cinema
 Vivia Cinema adalah aplikasi web cinema dan portfolio interaktif untuk menampilkan karya film dalam pengalaman streaming yang sinematik. Pengunjung dapat menelusuri film berdasarkan kategori responsif, mencari judul melalui kolom pencarian, melihat detail sinopsis melalui modal informasi, memutar video dengan performa tinggi, dan menyimpan film ke dalam daftar personal (*watchlist*). Pengguna terdaftar dapat melakukan autentikasi login, mengubah informasi profil, serta memberikan rating dan komentar. Sedangkan akun dengan peran Administrator (Admin) memiliki hak khusus untuk mengunggah, mengedit, dan menghapus konten film secara terpusat.
----## 🏗️ Status Arsitektur Terbaru
+---## Status Arsitektur Terbaru
 Aplikasi ini menggunakan database yang kompatibel dengan protokol MySQL melalui modul `mysql2/promise`. Karena klaster **TiDB Cloud Starter** berkomunikasi penuh melalui protokol MySQL, arsitektur dasar database dipertahankan tanpa perlu menggantinya ke driver PostgreSQL. 
 
 Migrasi infrastruktur dari provider database lama (Aiven) ke TiDB Cloud diatur sebagai lapisan terpisah di mana kode Next.js terintegrasi penuh dengan penanganan ketahanan jaringan, validasi data angka murni, dan sinkronisasi berkas media pada Cloudinary Server-Side SDK.
@@ -22,7 +22,7 @@ Next.js 14 App Router (Deployed on Vercel)
 ```
 ---## 🛠️ Teknologi Utama- **Next.js 14 (App Router)** dan **React 18** sebagai kerangka kerja utama.- **TypeScript** untuk pengetikan kode yang aman dan terstruktur (*Type-Safe*).- **Tailwind CSS** untuk desain antarmuka sinematik dan **Framer Motion** untuk animasi transisi modal.
 - **`mysql2/promise`** untuk mengelola *connection pool* database secara asinkron.- **Cloudinary SDK** untuk menangani proses unggah dan penghapusan video serta gambar thumbnail di server.- **Lucide React** untuk penyediaan ikon antarmuka.- **HeidiSQL** digunakan sebagai alat GUI (Graphical User Interface) administrasi manajemen database (Hanya sebagai alat bantu lokal, bukan sebagai dependensi runtime aplikasi Next.js).- **Vercel** digunakan untuk kebutuhan deployment aplikasi Next.js, sementara database TiDB Cloud dan penyimpanan Cloudinary tetap berjalan sebagai layanan eksternal terpisah.
----## 📂 Struktur Berkas Penting & Penjelasan Komponen```text
+---## Struktur Berkas Penting & Penjelasan Komponen```text
 app/page.tsx                 Titik masuk utama untuk merender halaman beranda publik
 app/admin/page.tsx           Dashboard manajemen CRUD film terproteksi khusus untuk Admin
 app/watch/[id]/              Route khusus untuk halaman pemutar video utama
@@ -42,7 +42,7 @@ lib/hooks/useEngagement.ts   Custom hook untuk mensanitasi awalan teks ID sebelu
 database.sql                 Skema database ter-sanitasi dan sinkron untuk inisialisasi tabel TiDB Cloud
 certs/isrgrootx1.pem         Sertifikat CA resmi TiDB Cloud untuk jabat tangan enkripsi TLS (Wajib dijaga privat)
 ```
----## 💻 Panduan Menjalankan Proyek di Lingkungan Lokal### 1. Prasyarat Sistem- **Node.js** versi **18.17** atau yang lebih baru.- Pengelola paket **npm** bawaan Node.js.- Akun layanan **TiDB Cloud** aktif untuk klaster basis data.- Akun layanan **Cloudinary** untuk menampung unggahan file media dari dasbor admin.- Aplikasi **HeidiSQL** (Opsional) untuk memeriksa struktur tabel dan data secara visual.
+---## Panduan Menjalankan Proyek di Lingkungan Lokal### 1. Prasyarat Sistem- **Node.js** versi **18.17** atau yang lebih baru.- Pengelola paket **npm** bawaan Node.js.- Akun layanan **TiDB Cloud** aktif untuk klaster basis data.- Akun layanan **Cloudinary** untuk menampung unggahan file media dari dasbor admin.- Aplikasi **HeidiSQL** (Opsional) untuk memeriksa struktur tabel dan data secara visual.
 ### 2. Pemasangan Dependensi PustakaBuka terminal di dalam direktori root proyek Anda, kemudian jalankan perintah berikut:```bash
 npm install
 ```
@@ -74,7 +74,7 @@ CLOUDINARY_CLOUD_NAME=isi_cloud_name_cloudinary_anda
 CLOUDINARY_API_KEY=isi_api_key_cloudinary_anda
 CLOUDINARY_API_SECRET=isi_api_secret_cloudinary_anda
 ```
-> ⚠️ **Catatan Penting Keamanan TLS**: File `lib/db.ts` telah dikonfigurasi untuk mewajibkan enkripsi TLS minimum versi 1.2 dan parameter `rejectUnauthorized: true`. Kode aplikasi secara eksplisit membaca sertifikat resmi TiDB Cloud yang diletakkan pada folder `certs/isrgrootx1.pem` menggunakan modul `fs.readFileSync()`. Hal ini menjamin proses jabat tangan (*handshake*) TLS berjalan lancar di server lokal maupun lingkungan serverless Next.js di Vercel tanpa memicu kegagalan sertifikat tidak dikenal. **Jangan pernah mematikan `rejectUnauthorized` menjadi `false`** hanya untuk menghilangkan eror SSL, demi menjaga keamanan data produksi dari serangan interseptor.
+> **Catatan Penting Keamanan TLS**: File `lib/db.ts` telah dikonfigurasi untuk mewajibkan enkripsi TLS minimum versi 1.2 dan parameter `rejectUnauthorized: true`. Kode aplikasi secara eksplisit membaca sertifikat resmi TiDB Cloud yang diletakkan pada folder `certs/isrgrootx1.pem` menggunakan modul `fs.readFileSync()`. Hal ini menjamin proses jabat tangan (*handshake*) TLS berjalan lancar di server lokal maupun lingkungan serverless Next.js di Vercel tanpa memicu kegagalan sertifikat tidak dikenal. **Jangan pernah mematikan `rejectUnauthorized` menjadi `false`** hanya untuk menghilangkan eror SSL, demi menjaga keamanan data produksi dari serangan interseptor.
 ### 4. Menyiapkan Skema Tabel DatabaseSebelum menjalankan aplikasi, Anda harus membuat database baru dan mengimpor struktur tabel ke TiDB Cloud. Jalankan perintah inisialisasi awal berikut melalui HeidiSQL:```sql
 CREATE DATABASE IF NOT EXISTS `vivia_cinema` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE `vivia_cinema`;
@@ -91,7 +91,7 @@ Untuk menguji kesiapan kompilasi produksi (*Build Testing*) sebelum dipublikasik
 npm run build
 npm start
 ```
----## 📊 Menghubungkan TiDB Cloud Melalui HeidiSQL
+---## Menghubungkan TiDB Cloud Melalui HeidiSQL
 Aplikasi Next.js terkoneksi langsung menggunakan variabel lingkungan `DB_*` saat runtime, sehingga HeidiSQL tidak memiliki kaitan runtime dengan aplikasi. HeidiSQL murni bertindak sebagai alat bantu visual untuk mengelola database, memeriksa kolom tabel, mengaudit performa, dan mengeksekusi kueri koreksi.
 
 Berikut langkah pengaturan koneksi aman di HeidiSQL:1. Masuk ke TiDB Cloud, buat atau reset password Anda, kemudian simpan kredensial tersebut di dalam aplikasi pengelola kata sandi (*password manager*).
@@ -108,7 +108,7 @@ SELECT DATABASE();
 ```
 Aturan Operasional: Selalu pastikan kueri tabel aplikasi Next.js Anda diarahkan ke database buatan Anda (vivia_cinema). Jangan pernah menaruh atau memodifikasi tabel sistem internal database seperti tabel `sys`, `mysql`, atau `INFORMATION_SCHEMA`.
 ------------------------------
-## 🔄 Rincian Alur Data Manajemen Film
+## Rincian Alur Data Manajemen Film
 
    1. Autentikasi Hak Akses: Akun dengan peran Administrator melakukan proses login melalui rute /api/auth untuk mendapatkan token sesi terenkripsi yang tervalidasi.
    2. Pengiriman Form Data: Halaman dashboard admin mengirimkan berkas formulir (FormData) berisi metadata film, berkas biner video, dan berkas biner gambar sampul ke rute /api/films.
@@ -119,17 +119,17 @@ Aturan Operasional: Selalu pastikan kueri tabel aplikasi Next.js Anda diarahkan 
    7. Penyajian Konten Beranda: Halaman beranda utama memanggil kueri publik melalui endpoint /api/films?public=1 untuk menampilkan daftar kartu film secara dinamic.
    8. Sinkronisasi Penghapusan (Cleanup Aset): Ketika Admin menekan tombol hapus film, sistem akan menjalankan perintah kueri hapus pada tabel films. Berkat hubungan relasi ON DELETE CASCADE yang ditegakkan pada database TiDB Cloud, seluruh baris data komentar pada tabel comments dan data rating pada tabel ratings yang terikat pada film tersebut akan otomatis terhapus bersih secara berantai. Setelah itu, server side SDK akan mengeksekusi penghapusan biner video dan gambar pada folder Cloudinary untuk mencegah terjadinya file sampah tidak bertuan (orphan assets).
 
-ℹ️ Catatan Kinerja Buffer: Aplikasi ini menyimpan string URL media HTTPS, bukan menyimpan biner video dalam bentuk blob di dalam database. Proses unggah saat ini memanfaatkan alokasi memori buffer server internal. Disarankan untuk membatasi ukuran maksimal file video yang diunggah di level aplikasi agar proses eksekusi tidak melewati batas limit durasi runtime paket serverless yang Anda gunakan.
+Catatan Kinerja Buffer: Aplikasi ini menyimpan string URL media HTTPS, bukan menyimpan biner video dalam bentuk blob di dalam database. Proses unggah saat ini memanfaatkan alokasi memori buffer server internal. Disarankan untuk membatasi ukuran maksimal file video yang diunggah di level aplikasi agar proses eksekusi tidak melewati batas limit durasi runtime paket serverless yang Anda gunakan.
 
 ------------------------------
-## 📱 Fitur Tampilan Beranda & UI Adaptif
+## Fitur Tampilan Beranda & UI Adaptif
 
 * Ukuran Halaman Dinamis (Adaptive Slider): Komponen MovieSlider.tsx dibekali pendengar ukuran jendela browser (window.innerWidth) untuk memproses jumlah pembagian kartu film secara dinamis. Komponen memotong susunan array (.slice()) secara otomatis: 1 kartu film per halaman di resolusi gawai kecil (HP), 2 kartu film di tablet, dan 3 kartu film di desktop/laptop.
 * Otomatisasi Reset Halaman: Ketika pengguna melakukan aksi pencarian judul film lewat kolom pencarian atau mengubah filter kategori utama konten, state nomor halaman kereta slider otomatis dikembalikan ke posisi Halaman 1 (Indeks 0) untuk mencegah UI kosong akibat offset halaman lama.
 * Navigasi Komponen: Jika jumlah data film di suatu kategori melebihi kapasitas layar dinamisnya, tombol navigasi panah kiri dan kanan akan aktif untuk menggeser daftar halaman film berikutnya secara akurat.
 
 ------------------------------
-## 🔍 Hasil Akhir Audit Prosedur, Implementasi Langkah, dan Trik Proyek
+## Hasil Akhir Audit Prosedur, Implementasi Langkah, dan Trik Proyek
 Berikut adalah pembuktian status implementasi berdasarkan evaluasi pedoman pengerjaan proyek terbaru:
 ## 1. Poin yang Sudah Sukses Diterapkan 100% di Dalam Kode
 
@@ -159,7 +159,7 @@ Berikut adalah pembuktian status implementasi berdasarkan evaluasi pedoman penge
 | Klaim Kapasitas Gratis Tanpa Batas | Harus Diaudit | Seluruh kuota bandwidth upload, penyimpanan media, dan unit kueri terikat penuh pada limitasi paket gratis yang sedang aktif pada akun Cloudinary dan TiDB Cloud Anda. |
 
 ------------------------------
-## 🚀 Prosedur Migrasi Database Langkah Demi Langkah
+## Prosedur Migrasi Database Langkah Demi Langkah
 
    1. Pencadangan Data Lama: Ekspor data dari server database lama Anda ke dalam bentuk file SQL ter-enkripsi dan simpan pada penyimpanan lokal yang aman.
    2. Audit Kolom Komparasi: Periksa keselarasan susunan nama kolom, pengindeksan (indexing), foreign key, jumlah total baris data, dan konfigurasi encoding karakter database.
@@ -172,7 +172,7 @@ Berikut adalah pembuktian status implementasi berdasarkan evaluasi pedoman penge
    9. Uji Fungsionalitas Akhir: Lakukan pengujian langsung pada browser lokal untuk mencoba fitur pendaftaran user, login masuk, pembacaan katalog film beranda, unggah film baru, edit metadata, hapus konten film, pengiriman rating bintang, penulisan komentar baru, serta fungsi simpan watchlist.
 
 ------------------------------
-## 🌐 Panduan Deployment Terintegrasi ke Vercel
+## Panduan Deployment Terintegrasi ke Vercel
 
    1. Sanitasi Repositori: Pastikan file .env.local, berkas berkunci .pem, atau password teks polos apa pun sudah terdaftar di file .gitignore agar tidak bocor ke repositori git publik.
    2. Impor Proyek: Masuk ke dasbor akun Vercel Anda, klik Add New Project, lalu pilih repositori Git proyek Vivia Cinema Anda.
@@ -189,7 +189,7 @@ Berikut adalah pembuktian status implementasi berdasarkan evaluasi pedoman penge
    5. Verifikasi Jalur URL: Setelah proses build selesai, buka alamat url production Anda dan lakukan pengujian fungsionalitas pada rute /, /admin, /api/auth, dan /api/films?public=1 untuk memastikan tidak ada hambatan koneksi CORS atau TLS.
 
 ------------------------------
-## 🔒 Panduan Keamanan & Manajemen Operasional Jangka Panjang
+## Panduan Keamanan & Manajemen Operasional Jangka Panjang
 
 * Keamanan Kredensial: Jangan pernah mengunggah data rahasia API key, password root database, atau berkas file sertifikat CA privat klaster Anda ke publik. Jika kredensial tidak sengaja bocor atau terekam pada tangkapan layar, segera lakukan proses reset password saat itu juga di panel kontrol provider.
 * Peningkatan Algoritma Hashing: Sistem autentikasi saat ini menggunakan enkripsi hash bawaan. Untuk tingkat keamanan standar produksi komersial tingkat tinggi di masa depan, pertimbangkan untuk bermigrasi menggunakan library hashing khusus seperti bcrypt atau argon2id guna menangkal ancaman serangan rainbow table.
@@ -199,22 +199,22 @@ Berikut adalah pembuktian status implementasi berdasarkan evaluasi pedoman penge
 * Manajemen Cadangan Berkala: Lakukan backup file SQL database Anda secara terjadwal untuk mengantisipasi kesalahan fatal operasional penghapusan data atau malfungsi sistem yang tidak disengaja.
 
 ------------------------------
-## 🔍 Panduan Troubleshooting (Pemecahan Masalah Singkat)## ❌ Masalah 1: Database Tidak Tersambung / Tampilan Eror Database
+## Panduan Troubleshooting (Pemecahan Masalah Singkat)## Masalah 1: Database Tidak Tersambung / Tampilan Eror Database
 
 * Penyebab Umum: Kesalahan pengisian string host, port, user, password, database name di file .env.local, masalah kegagalan konfigurasi whitelist jaringan TiDB Cloud, atau masa aktif klaster gratis Anda telah habis ditangguhkan.
 * Solusi Penanganan: Periksa ulang kecocokan kredensial variabel lingkungan Anda. Lakukan uji coba koneksi mandiri dengan menjalankan perintah kueri dasar SELECT 1; langsung melalui aplikasi HeidiSQL untuk memastikan apakah kendala murni berasal dari kesalahan parameter aplikasi Next.js atau masalah eksternal dari provider server TiDB Cloud.
 
-## ❌ Masalah 2: Proses Upload Media ke Cloudinary Mengalami Kegagalan
+## Masalah 2: Proses Upload Media ke Cloudinary Mengalami Kegagalan
 
 * Penyebab Umum: Kredensial API key atau secret Cloudinary salah ketik, ukuran ukuran file video yang diunggah melebihi batas ketentuan paket gratis, tipe berkas biner tidak didukung, atau durasi unggah melewati batas maksimal alokasi runtime serverless Next.js.
 * Solusi Penanganan: Periksa keabsahan tiga pasang variabel Cloudinary Anda di file konfigurasi. Pastikan variabel API secret ditaruh di lingkungan server-side Route Handler, dan jangan pernah mengekspos kunci secret tersebut di dalam kode Client Components React. Jalankan pengecekan log terminal Next.js untuk memantau detail pesan eror objek kegagalan yang dilemparkan oleh Cloudinary SDK.
 
-## ❌ Masalah 3: Daftar Film Baru Tidak Muncul di Tampilan Halaman Beranda Publik
+## Masalah 3: Daftar Film Baru Tidak Muncul di Tampilan Halaman Beranda Publik
 
 * Penyebab Umum: Parameter query string ?public=1 tidak menyertakan response data yang sah, terjadi kerusakan struktur tabel kueri pada tabel films, nilai kolom alamat url video_path kosong, atau penulisan string nama kategori film di form admin tidak cocok dengan data statis array kategori bawaan aplikasi (Feature, Short, Documentary, Experimental).
 * Solusi Penanganan: Akses langsung endpoint rute URL /api/films?public=1 melalui browser untuk melihat isi balikan format JSON data film. Periksa ketepatan penulisan huruf besar/kecil nama kategori saat menginput film baru di form dashboard admin, dan pastikan tidak ada data kolom bernilai NULL pada kolom database yang memiliki syarat wajib isi (NOT NULL).
 
-## ❌ Masalah 4: Daftar Film Mengalami Penumpukan UI Baris Kosong / Kereta Slider Tidak Bergeser
+## Masalah 4: Daftar Film Mengalami Penumpukan UI Baris Kosong / Kereta Slider Tidak Bergeser
 
 * Penyebab Umum: Perubahan logic pada berkas komponen pembagian slider film tidak tersimpan dengan benar, atau aplikasi masih menggunakan nilai pembagian baris halaman statis bawaan kode lama.
 * Solusi Penanganan: Pastikan berkas kode pada komponen components/MovieSlider.tsx Anda telah menggunakan fungsi pembantu hook pendengar ukuran layar responsif browser terbaru. Jalankan proses pembersihan cache peramban atau buka situs web Anda menggunakan mode penyamaran (Incognito Mode) untuk memvalidasi bahwa visual tata letak grid kereta slider telah terbagi secara adaptif (1 film di HP, 2 film di tablet, dan 3 film di desktop) tanpa menyisakan ruang kosong canggung.
